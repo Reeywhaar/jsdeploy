@@ -1,0 +1,19 @@
+{
+  "name": "jsdeploy",
+  "version": "1.0.0",
+  "description": "",
+  "main": "main.js",
+  "scripts": {
+    "pretest": "npm run build -s",
+		"test": "mocha tests",
+    "build": "tsc"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@types/core-js": "^0.9.34",
+    "@types/node": "^6.0.43",
+    "typescript": "^2.0.3"
+  }
+}
