@@ -6,7 +6,9 @@
         "sourceMap": false,
 				"strictNullChecks": true,
 				"declaration": true,
-				"noImplicitReturns": true
+				"noImplicitReturns": true,
+				"outDir": "dist",
+				"rootDir": "src"
     },
 		"exclude": [
 			"tests",

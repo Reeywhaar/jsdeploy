@@ -6,7 +6,7 @@ export declare enum Preset {
     Sync = 0,
     Backup = 1,
 }
-export interface Options {
+export interface RsyncOptions {
     src: string;
     dest: string;
     keys: Preset | string;
@@ -20,7 +20,7 @@ export declare class Syncer {
     keysShort: Set<string>;
     keysLong: Set<string>;
     exclude?: string[];
-    constructor(opts: Options, executor: Executor);
+    constructor(opts: RsyncOptions, executor: Executor);
     setKeys(v: Preset | string): void;
     readonly keys: string;
     getExcludes(): string[];
@@ -29,7 +29,7 @@ export declare class Syncer {
     exec(): Promise<string>;
 }
 export declare function SyncerFactory(keys: Preset | string, test: boolean, exclude: string[], exec: Executor): (src: string, dest: string) => Syncer;
-export declare function SyncerWithExec(opts: Options): Syncer;
+export declare function SyncerWithExec(opts: RsyncOptions): Syncer;
 export interface MysqlOptions {
     user: string;
     password: string;
@@ -55,17 +55,15 @@ export declare class MysqlManager {
     dump(): Promise<string>;
 }
 export declare function MysqlManagerWithExec(opts: MysqlOptions): MysqlManager;
-export declare function objectHasKeys(obj: Object, ...keys: string[]): boolean;
 export declare function isTask(task: any): boolean;
-export interface RsyncTask extends Options {
+export interface RsyncTask extends RsyncOptions {
 }
 export interface MysqlTask extends MysqlOptions {
     mode: "dump" | "load";
 }
-export interface CommandTask {
-    command: string;
-}
+export declare type CommandTask = string;
 export declare type Task = RsyncTask | MysqlTask | CommandTask;
 export declare function convertTaskToString(task: Task): string;
 export declare function runWithShell(executor: (cmd: string) => Promise<string>, ...tasks: Task[]): Promise<string>;
 export declare function run(...tasks: Task[]): Promise<string>;
+export declare function gulpRun(...tasks: Task[]): (done: (reason?: any) => void) => void;

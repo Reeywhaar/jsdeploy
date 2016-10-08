@@ -1,6 +1,6 @@
 "use strict";
 const assert = require("assert");
-const S = require("../main.js");
+const S = require("../dist/main.js");
 const exec = (b, cb) => {};
 
 describe("Syncer", ()=>{
@@ -13,7 +13,7 @@ describe("Syncer", ()=>{
 		}, exec);
 		assert(syncer);
 		assert.strictEqual(
-			`rsync -varzn --exclude ".DS_Store" --exclude "*.log" --exclude "*.tmp" --exclude ".git" "/a" "/b"`,
+			`rsync -varzn --exclude ".DS_Store" --exclude "*.log" --exclude "*.tmp" --exclude ".git" --exclude ".gitignore" --exclude ".gitattributes" "/a/" "/b/" | grep -E '^deleting|[^/]$'`,
 			syncer.getString()
 		);
 	});
@@ -49,7 +49,7 @@ describe("MysqlManager", ()=>{
 			path: "./data.sql",
 		}, exec);
 		assert.strictEqual(
-			`mysql --port=3306 -u root -p test testdb < "/Volumes/Data/reeywhaar/Code/jsdeploy/data.sql"`,
+			`mysql --port=3306 -u root -p"test" testdb < "/Volumes/Data/reeywhaar/Code/jsdeploy/data.sql"`,
 			m.getLoadString()
 		);
 	});
@@ -62,7 +62,7 @@ describe("MysqlManager", ()=>{
 			ssh: "fry",
 		}, exec);
 		assert.strictEqual(
-			`ssh -p 22 fry "mysql --port=3306 -u root -p test testdb" < "/Volumes/Data/reeywhaar/Code/jsdeploy/data.sql"`,
+			`ssh -p 22 fry "mysql --port=3306 -u root -p"test" testdb" < "/Volumes/Data/reeywhaar/Code/jsdeploy/data.sql"`,
 			m.getLoadString()
 		);
 	});
@@ -116,9 +116,7 @@ describe("runner", ()=>{
 		assert.ok(task.indexOf("mysqldump") > -1);
 	});
 	it("runs command task", ()=>{
-		const task = S.convertTaskToString({
-			command: "ls -al",
-		})
+		const task = S.convertTaskToString("ls -al");
 		assert.strictEqual("ls -al", task);
 	});
 	it("throws if not a task", ()=>{
@@ -137,19 +135,13 @@ describe("runner", ()=>{
 	const shellExecMock = S.execFactory(()=>{}, ()=>{}, ()=>{});
 
 	it("runs", (done)=>{
-		S.runWithShell(shellExecMock, {
-			command: `echo "hello"`,
-		}).then((data)=>{
+		S.runWithShell(shellExecMock, `echo "hello"`).then((data)=>{
 			assert.strictEqual("hello\n", data);
 			done();
 		});
 	});
 	it("runs multiple", (done)=>{
-		S.runWithShell(shellExecMock, {
-			command: `echo "hello"`,
-		}, {
-			command: `echo "goodbye"`,
-		}).then((data)=>{
+		S.runWithShell(shellExecMock, `echo "hello"`, `echo "goodbye"`).then((data)=>{
 			assert.strictEqual("hello\ngoodbye\n", data);
 			done();
 		}).catch(done);
@@ -160,6 +152,8 @@ describe("runner", ()=>{
 				silva: "true",
 			}).then(()=>{
 			});
-		})
+		}, (err)=>{
+			return err.message === "task #0 type is unknown";
+		});
 	});
 })

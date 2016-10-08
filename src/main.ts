@@ -3,6 +3,7 @@ import {spawn} from "child_process";
 import * as path from "path";
 import * as fs from "fs";
 import * as chalk from "chalk";
+import {promiseSequence, objectHasKeys} from "./tools";
 
 export type Executor = (cmd: string) => Promise<string>;
 
@@ -53,51 +54,18 @@ export const exec: Executor = function(cmd:string): Promise<string>{
 	return execer(cmd);
 }
 
-function promiseSequence<T>(...promises: (() => Promise<T>)[]): Promise<T[]>{
-	const p1 = promises[0];
-	switch (promises.length){
-		case 1:
-			return p1().then(data => {
-				return Promise.resolve([data])
-			});
-		case 2:
-			return p1().then(data => {
-				return promises[1]().then(data2=>{
-					return Promise.resolve([data, data2])
-				});
-			});
-		default:
-			const middle = promises.slice(1, promises.length - 1);
-			const last = promises[promises.length - 1];
-			let output: T[] = [];
-			return new Promise((resolve, reject)=>{
-				middle.reduce((carry, promiseFn)=>{
-					carry = carry.then((data)=>{
-						output.push(data);
-						return promiseFn();
-					});
-					return carry;
-				}, p1()).then((data)=>{
-					output.push(data);
-					return last();
-				}).then(data=>{
-					output.push(data);
-					resolve(output);
-				}).catch(reject);
-			});
-	};
-}
-
 const defaultExcludes = [
 	".DS_Store",
 	"*.log",
 	"*.tmp",
 	".git",
+	".gitignore",
+	".gitattributes",
 ]
 
 const presetsArgs: {[key: string]: string} = {
 	"Sync": "-arvuzc --delete",
-	"Backup": "-varz --progress",
+	"Backup": "-varz --progress --delete",
 }
 
 export enum Preset{
@@ -105,7 +73,7 @@ export enum Preset{
 	Backup,
 }
 
-export interface Options{
+export interface RsyncOptions{
 	src: string;
 	dest: string;
 	keys: Preset | string;
@@ -119,9 +87,9 @@ export class Syncer{
 	keysShort: Set<string>;
 	keysLong: Set<string>;
 	exclude?: string[];
-	constructor(opts: Options, private executor: Executor){
-		(opts.dest.indexOf(":") > -1) ? (this.dest = opts.dest as string) : (this.dest = path.resolve(opts.dest));
-		(opts.src.indexOf(":") > -1) ? (this.src = opts.src as string) : (this.src = path.resolve(opts.src));
+	constructor(opts: RsyncOptions, private executor: Executor){
+		(opts.dest.indexOf(":") > -1) ? (this.dest = opts.dest as string) : (this.dest = `${path.resolve(opts.dest)}/`);
+		(opts.src.indexOf(":") > -1) ? (this.src = opts.src as string) : (this.src = `${path.resolve(opts.src)}/`);
 		this.setKeys(opts.keys);
 		this.test = opts.test ? opts.test : false;
 		this.exclude = opts.exclude;
@@ -180,7 +148,7 @@ export class Syncer{
 
 	getString(): string{
 		let excludes = this.getExcludes().map(v => `--exclude "${v}"`).join(" ");
-		return `rsync ${this.keys} ${excludes} "${this.src}" "${this.dest}"`;
+		return `rsync ${this.keys} ${excludes} "${this.src}" "${this.dest}" | grep -E '^deleting|[^/]$'`;
 	}
 
 	set test(v: boolean){
@@ -204,7 +172,7 @@ export function SyncerFactory(keys: Preset | string, test: boolean, exclude: str
 	}
 }
 
-export function SyncerWithExec(opts: Options): Syncer{
+export function SyncerWithExec(opts: RsyncOptions): Syncer{
 	return new Syncer(opts, exec);
 }
 
@@ -247,7 +215,7 @@ export class MysqlManager{
 	}
 
 	getLoadString(): string{
-		const basicStr = `mysql --port=${this.port} -u ${this.user} -p ${this.password} ${this.database}`;
+		const basicStr = `mysql --port=${this.port} -u ${this.user} -p"${this.password}" ${this.database}`;
 		if(this.ssh){
 			return `ssh -p ${this.sshPort} ${this.ssh} "${basicStr}" < "${this.path}"`;
 		} else {
@@ -268,28 +236,9 @@ export function MysqlManagerWithExec(opts: MysqlOptions): MysqlManager{
 	return new MysqlManager(opts, exec);
 }
 
-export function objectHasKeys(obj: Object, ...keys: string[]){
-	for(let key of keys){
-		if(!(key in obj)) return false;
-	}
-	return true;
-}
-
-function isRsyncTask(task: Object): boolean{
-	return objectHasKeys(task, "src", "dest", "keys")
-}
-
-function isMysqlTask(task: Object): boolean{
-	return objectHasKeys(task, "user", "password", "database", "mode");
-}
-
-function isCommandTask(task: Object): boolean{
-	return objectHasKeys(task, "command");
-}
-
 export function isTask(task: any){
-	for(let matcher of Object.keys((<any>isTask).matchers)){
-		if((<any>isTask).matchers[matcher](task)){
+	for(let matcher of Object.keys(TaskMatchers)){
+		if((<any>TaskMatchers)[matcher](task)){
 			return true;
 		};
 	}
@@ -297,7 +246,11 @@ export function isTask(task: any){
 	return false;
 }
 
-(<any>isTask).matchers = {
+const TaskMatchers:{
+	rsync: (task:Object) => boolean;
+	mysql: (task:Object) => boolean;
+	command: (task:Object) => boolean;
+} = {
 	rsync(task: Object): boolean{
 		return objectHasKeys(task, "src", "dest", "keys")
 	},
@@ -305,20 +258,18 @@ export function isTask(task: any){
 		return objectHasKeys(task, "user", "password", "database", "mode");
 	},
 	command(task: Object): boolean{
-		return objectHasKeys(task, "command");
+		return typeof task === "string";
 	}
 }
 
-export interface RsyncTask extends Options{
+export interface RsyncTask extends RsyncOptions{
 }
 
 export interface MysqlTask extends MysqlOptions{
 	mode: "dump" | "load",
 }
 
-export interface CommandTask{
-	command: string;
-}
+export type CommandTask = string;
 
 export type Task = RsyncTask|MysqlTask|CommandTask;
 
@@ -327,13 +278,16 @@ export function convertTaskToString(task: Task): string{
 
 	const execMock = (cmd:string)=>{
 		return Promise.resolve("");
-	}
+	};
 
-	if(isRsyncTask(task)){
-		let syncer = new Syncer(task as Options, execMock);
+	if(TaskMatchers.command(task)){
+		command = (<CommandTask>task);
+	}
+	else if(TaskMatchers.rsync(task)){
+		let syncer = new Syncer(task as RsyncOptions, execMock);
 		command = syncer.getString();
 	}
-	else if(isMysqlTask(task)){
+	else if(TaskMatchers.mysql(task)){
 		let mysql = new MysqlManager(task as MysqlOptions, execMock);
 		switch ((<MysqlTask>task).mode){
 			case "dump":
@@ -346,11 +300,9 @@ export function convertTaskToString(task: Task): string{
 				throw new Error("task must have either load or dump option");
 		};
 	}
-	else if(isCommandTask(task)){
-		command = (<CommandTask>task).command;
-	} else {
+	else {
 		throw new Error("supplied task is of unknown type");
-	}
+	};
 
 	return command;
 }
@@ -363,7 +315,7 @@ export function runWithShell(executor: (cmd: string)=>Promise<string>, ...tasks:
 		if(!isTask(task)){
 			throw new Error(`task #${index} type is unknown`);
 		}
-	})
+	});
 
 	const commandsStrings = tasks.map(task => {
 		return convertTaskToString(task);
@@ -384,6 +336,14 @@ export function runWithShell(executor: (cmd: string)=>Promise<string>, ...tasks:
 
 export function run(...tasks: Task[]): Promise<string>{
 	return runWithShell(exec, ...tasks);
+}
+
+export function gulpRun(...tasks: Task[]): (done: (reason?: any) => void) => void {
+	return (done: (reason?: any) => void) => {
+		run(...tasks).then(()=>{
+			done();
+		}).catch(done);
+	}
 }
 
 /*

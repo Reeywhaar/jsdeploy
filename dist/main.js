@@ -2,6 +2,7 @@
 var child_process_1 = require("child_process");
 var path = require("path");
 var chalk = require("chalk");
+var tools_1 = require("./tools");
 var cwd = process.cwd();
 function execFactory(onStart, onIn, onErr) {
     return function (cmd) {
@@ -43,54 +44,17 @@ exports.exec = function (cmd) {
     });
     return execer(cmd);
 };
-function promiseSequence() {
-    var promises = [];
-    for (var _i = 0; _i < arguments.length; _i++) {
-        promises[_i - 0] = arguments[_i];
-    }
-    var p1 = promises[0];
-    switch (promises.length) {
-        case 1:
-            return p1().then(function (data) {
-                return Promise.resolve([data]);
-            });
-        case 2:
-            return p1().then(function (data) {
-                return promises[1]().then(function (data2) {
-                    return Promise.resolve([data, data2]);
-                });
-            });
-        default:
-            var middle_1 = promises.slice(1, promises.length - 1);
-            var last_1 = promises[promises.length - 1];
-            var output_1 = [];
-            return new Promise(function (resolve, reject) {
-                middle_1.reduce(function (carry, promiseFn) {
-                    carry = carry.then(function (data) {
-                        output_1.push(data);
-                        return promiseFn();
-                    });
-                    return carry;
-                }, p1()).then(function (data) {
-                    output_1.push(data);
-                    return last_1();
-                }).then(function (data) {
-                    output_1.push(data);
-                    resolve(output_1);
-                }).catch(reject);
-            });
-    }
-    ;
-}
 var defaultExcludes = [
     ".DS_Store",
     "*.log",
     "*.tmp",
     ".git",
+    ".gitignore",
+    ".gitattributes",
 ];
 var presetsArgs = {
     "Sync": "-arvuzc --delete",
-    "Backup": "-varz --progress",
+    "Backup": "-varz --progress --delete",
 };
 (function (Preset) {
     Preset[Preset["Sync"] = 0] = "Sync";
@@ -100,8 +64,8 @@ var Preset = exports.Preset;
 var Syncer = (function () {
     function Syncer(opts, executor) {
         this.executor = executor;
-        (opts.dest.indexOf(":") > -1) ? (this.dest = opts.dest) : (this.dest = path.resolve(opts.dest));
-        (opts.src.indexOf(":") > -1) ? (this.src = opts.src) : (this.src = path.resolve(opts.src));
+        (opts.dest.indexOf(":") > -1) ? (this.dest = opts.dest) : (this.dest = path.resolve(opts.dest) + "/");
+        (opts.src.indexOf(":") > -1) ? (this.src = opts.src) : (this.src = path.resolve(opts.src) + "/");
         this.setKeys(opts.keys);
         this.test = opts.test ? opts.test : false;
         this.exclude = opts.exclude;
@@ -159,7 +123,7 @@ var Syncer = (function () {
     };
     Syncer.prototype.getString = function () {
         var excludes = this.getExcludes().map(function (v) { return ("--exclude \"" + v + "\""); }).join(" ");
-        return "rsync " + this.keys + " " + excludes + " \"" + this.src + "\" \"" + this.dest + "\"";
+        return "rsync " + this.keys + " " + excludes + " \"" + this.src + "\" \"" + this.dest + "\" | grep -E '^deleting|[^/]$'";
     };
     Object.defineProperty(Syncer.prototype, "test", {
         set: function (v) {
@@ -213,7 +177,7 @@ var MysqlManager = (function () {
         }
     };
     MysqlManager.prototype.getLoadString = function () {
-        var basicStr = "mysql --port=" + this.port + " -u " + this.user + " -p " + this.password + " " + this.database;
+        var basicStr = "mysql --port=" + this.port + " -u " + this.user + " -p\"" + this.password + "\" " + this.database;
         if (this.ssh) {
             return "ssh -p " + this.sshPort + " " + this.ssh + " \"" + basicStr + "\" < \"" + this.path + "\"";
         }
@@ -234,32 +198,10 @@ function MysqlManagerWithExec(opts) {
     return new MysqlManager(opts, exports.exec);
 }
 exports.MysqlManagerWithExec = MysqlManagerWithExec;
-function objectHasKeys(obj) {
-    var keys = [];
-    for (var _i = 1; _i < arguments.length; _i++) {
-        keys[_i - 1] = arguments[_i];
-    }
-    for (var _a = 0, keys_1 = keys; _a < keys_1.length; _a++) {
-        var key = keys_1[_a];
-        if (!(key in obj))
-            return false;
-    }
-    return true;
-}
-exports.objectHasKeys = objectHasKeys;
-function isRsyncTask(task) {
-    return objectHasKeys(task, "src", "dest", "keys");
-}
-function isMysqlTask(task) {
-    return objectHasKeys(task, "user", "password", "database", "mode");
-}
-function isCommandTask(task) {
-    return objectHasKeys(task, "command");
-}
 function isTask(task) {
-    for (var _i = 0, _a = Object.keys(isTask.matchers); _i < _a.length; _i++) {
+    for (var _i = 0, _a = Object.keys(TaskMatchers); _i < _a.length; _i++) {
         var matcher = _a[_i];
-        if (isTask.matchers[matcher](task)) {
+        if (TaskMatchers[matcher](task)) {
             return true;
         }
         ;
@@ -267,15 +209,15 @@ function isTask(task) {
     return false;
 }
 exports.isTask = isTask;
-isTask.matchers = {
+var TaskMatchers = {
     rsync: function (task) {
-        return objectHasKeys(task, "src", "dest", "keys");
+        return tools_1.objectHasKeys(task, "src", "dest", "keys");
     },
     mysql: function (task) {
-        return objectHasKeys(task, "user", "password", "database", "mode");
+        return tools_1.objectHasKeys(task, "user", "password", "database", "mode");
     },
     command: function (task) {
-        return objectHasKeys(task, "command");
+        return typeof task === "string";
     }
 };
 function convertTaskToString(task) {
@@ -283,11 +225,14 @@ function convertTaskToString(task) {
     var execMock = function (cmd) {
         return Promise.resolve("");
     };
-    if (isRsyncTask(task)) {
+    if (TaskMatchers.command(task)) {
+        command = task;
+    }
+    else if (TaskMatchers.rsync(task)) {
         var syncer = new Syncer(task, execMock);
         command = syncer.getString();
     }
-    else if (isMysqlTask(task)) {
+    else if (TaskMatchers.mysql(task)) {
         var mysql = new MysqlManager(task, execMock);
         switch (task.mode) {
             case "dump":
@@ -301,12 +246,10 @@ function convertTaskToString(task) {
         }
         ;
     }
-    else if (isCommandTask(task)) {
-        command = task.command;
-    }
     else {
         throw new Error("supplied task is of unknown type");
     }
+    ;
     return command;
 }
 exports.convertTaskToString = convertTaskToString;
@@ -330,7 +273,7 @@ function runWithShell(executor) {
         return function () { return executor(shellCmd); };
     });
     return new Promise(function (resolve, reject) {
-        promiseSequence.apply(void 0, commandsPrepared).then(function (data) {
+        tools_1.promiseSequence.apply(void 0, commandsPrepared).then(function (data) {
             resolve(data.filter(function (i) {
                 return i;
             }).join(""));
@@ -346,6 +289,18 @@ function run() {
     return runWithShell.apply(void 0, [exports.exec].concat(tasks));
 }
 exports.run = run;
+function gulpRun() {
+    var tasks = [];
+    for (var _i = 0; _i < arguments.length; _i++) {
+        tasks[_i - 0] = arguments[_i];
+    }
+    return function (done) {
+        run.apply(void 0, tasks).then(function () {
+            done();
+        }).catch(done);
+    };
+}
+exports.gulpRun = gulpRun;
 /*
 gulp.task("deploy", (done)=>{
     return run({
