@@ -5,15 +5,20 @@
   "main": "main.js",
   "scripts": {
     "pretest": "npm run build -s",
-		"test": "mocha tests",
-    "build": "tsc"
+    "test": "mocha tests",
+    "build": "tsc && echo 'done'",
+    "watch": "tsc --watch"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "devDependencies": {
+    "@types/chalk": "^0.4.30",
     "@types/core-js": "^0.9.34",
     "@types/node": "^6.0.43",
     "typescript": "^2.0.3"
+  },
+  "dependencies": {
+    "chalk": "^1.1.3"
   }
 }

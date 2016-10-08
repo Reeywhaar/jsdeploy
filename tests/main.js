@@ -29,4 +29,137 @@ describe("Syncer", ()=>{
 			syncer.keys
 		);
 	});
+});
+
+describe("MysqlManager", ()=>{
+	it("works", ()=>{
+		const m = new S.MysqlManager({
+			user: "root",
+			password: "test",
+			database: "testdb",
+			path: "./data.sql",
+		}, exec);
+		assert(m);
+	});
+	it("load string", ()=>{
+		const m = new S.MysqlManager({
+			user: "root",
+			password: "test",
+			database: "testdb",
+			path: "./data.sql",
+		}, exec);
+		assert.strictEqual(
+			`mysql --port=3306 -u root -p test testdb < "/Volumes/Data/reeywhaar/Code/jsdeploy/data.sql"`,
+			m.getLoadString()
+		);
+	});
+	it("load string over ssh", ()=>{
+		const m = new S.MysqlManager({
+			user: "root",
+			password: "test",
+			database: "testdb",
+			path: "./data.sql",
+			ssh: "fry",
+		}, exec);
+		assert.strictEqual(
+			`ssh -p 22 fry "mysql --port=3306 -u root -p test testdb" < "/Volumes/Data/reeywhaar/Code/jsdeploy/data.sql"`,
+			m.getLoadString()
+		);
+	});
+	it("dump string", ()=>{
+		const m = new S.MysqlManager({
+			user: "root",
+			password: "test",
+			database: "testdb",
+			path: "./data.sql",
+		}, exec);
+		assert.strictEqual(
+			`mysqldump -P 3306 -uroot -ptest testdb > "/Volumes/Data/reeywhaar/Code/jsdeploy/data.sql"`,
+			m.getDumpString()
+		);
+	});
+	it("dump string over ssh", ()=>{
+		const m = new S.MysqlManager({
+			user: "root",
+			password: "test",
+			database: "testdb",
+			path: "./data.sql",
+			ssh: "fry",
+		}, exec);
+		assert.strictEqual(
+			`ssh -p 22 fry "mysqldump -P 3306 -uroot -ptest testdb" > "/Volumes/Data/reeywhaar/Code/jsdeploy/data.sql"`,
+			m.getDumpString()
+		);
+	});
+});
+
+describe("runner", ()=>{
+	it("runs rsync task", ()=>{
+		const task = S.convertTaskToString({
+			src: "/a",
+			dest: "/b",
+			keys: S.Preset.Sync,
+			test: true,
+		})
+		assert.strictEqual("rsync", task.substr(0, 5));
+	});
+	it("runs mysql task", ()=>{
+		const task = S.convertTaskToString({
+			user: "root",
+			password: "test",
+			database: "testdb",
+			path: "./data.sql",
+			ssh: "fry",
+			mode: "dump",
+		})
+		assert.strictEqual("ssh", task.substr(0, 3));
+		assert.ok(task.indexOf("mysqldump") > -1);
+	});
+	it("runs command task", ()=>{
+		const task = S.convertTaskToString({
+			command: "ls -al",
+		})
+		assert.strictEqual("ls -al", task);
+	});
+	it("throws if not a task", ()=>{
+		assert.throws(function(){
+			const task = S.convertTaskToString({
+				user: "root",
+				password: "test",
+				database: "testdb",
+				path: "./data.sql",
+				ssh: "fry",
+				//mode propery is absent
+			})
+		});
+	});
+
+	const shellExecMock = S.execFactory(()=>{}, ()=>{}, ()=>{});
+
+	it("runs", (done)=>{
+		S.runWithShell(shellExecMock, {
+			command: `echo "hello"`,
+		}).then((data)=>{
+			assert.strictEqual("hello\n", data);
+			done();
+		});
+	});
+	it("runs multiple", (done)=>{
+		S.runWithShell(shellExecMock, {
+			command: `echo "hello"`,
+		}, {
+			command: `echo "goodbye"`,
+		}).then((data)=>{
+			assert.strictEqual("hello\ngoodbye\n", data);
+			done();
+		}).catch(done);
+	});
+	it("throws if command unknown", ()=>{
+		assert.throws(()=>{
+			S.runWithShell(shellExecMock, {
+				silva: "true",
+			}).then(()=>{
+			});
+		})
+	});
 })
