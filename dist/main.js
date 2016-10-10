@@ -199,14 +199,7 @@ function MysqlManagerWithExec(opts) {
 }
 exports.MysqlManagerWithExec = MysqlManagerWithExec;
 function isTask(task) {
-    for (var _i = 0, _a = Object.keys(TaskMatchers); _i < _a.length; _i++) {
-        var matcher = _a[_i];
-        if (TaskMatchers[matcher](task)) {
-            return true;
-        }
-        ;
-    }
-    return false;
+    return tools_1.eitherFn.apply(void 0, [task].concat(tools_1.objectValues(TaskMatchers)));
 }
 exports.isTask = isTask;
 var TaskMatchers = {
@@ -266,18 +259,12 @@ function runWithShell(executor) {
             throw new Error("task #" + index + " type is unknown");
         }
     });
-    var commandsStrings = tasks.map(function (task) {
-        return convertTaskToString(task);
-    });
-    var commandsPrepared = commandsStrings.map(function (shellCmd) {
-        return function () { return executor(shellCmd); };
-    });
+    var commandsStrings = tasks.map(convertTaskToString);
+    var commandsPrepared = commandsStrings.map(function (shellCmd) { return function () { return executor(shellCmd); }; });
     return new Promise(function (resolve, reject) {
-        tools_1.promiseSequence.apply(void 0, commandsPrepared).then(function (data) {
-            resolve(data.filter(function (i) {
-                return i;
-            }).join(""));
-        }).catch(reject);
+        tools_1.promiseSequence.apply(void 0, commandsPrepared)
+            .then(function (data) { return resolve(data.filter(function (i) { return i; }).join("")); })
+            .catch(reject);
     });
 }
 exports.runWithShell = runWithShell;
@@ -295,9 +282,9 @@ function gulpRun() {
         tasks[_i - 0] = arguments[_i];
     }
     return function (done) {
-        run.apply(void 0, tasks).then(function () {
-            done();
-        }).catch(done);
+        run.apply(void 0, tasks)
+            .then(function () { return done(); })
+            .catch(done);
     };
 }
 exports.gulpRun = gulpRun;

@@ -34,6 +34,17 @@ export function promiseSequence<T>(...promises: (() => Promise<T>)[]): Promise<T
 	};
 }
 
+export function objectValues(obj: Object): any[]{
+	return Object.keys(obj).map(key=>(<any>obj)[key]);
+}
+export function eitherFn<T>(subject: T, ...predicates: ((item: T)=>boolean)[]): boolean{
+	for(let cmp of predicates){
+		if(cmp(subject)){
+			return true;
+		}
+	}
+	return false;
+}
 export function either<T>(subject: T, ...objects: T[]): boolean{
 	for(let object of objects){
 		if(subject === object){
@@ -42,7 +53,6 @@ export function either<T>(subject: T, ...objects: T[]): boolean{
 	}
 	return false;
 }
-
 export function objectHasKeys(obj: Object, ...keys: string[]): boolean{
 	if(typeof obj !== "object"){
 		return false;

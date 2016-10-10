@@ -39,6 +39,24 @@ function promiseSequence() {
     ;
 }
 exports.promiseSequence = promiseSequence;
+function objectValues(obj) {
+    return Object.keys(obj).map(function (key) { return obj[key]; });
+}
+exports.objectValues = objectValues;
+function eitherFn(subject) {
+    var predicates = [];
+    for (var _i = 1; _i < arguments.length; _i++) {
+        predicates[_i - 1] = arguments[_i];
+    }
+    for (var _a = 0, predicates_1 = predicates; _a < predicates_1.length; _a++) {
+        var cmp = predicates_1[_a];
+        if (cmp(subject)) {
+            return true;
+        }
+    }
+    return false;
+}
+exports.eitherFn = eitherFn;
 function either(subject) {
     var objects = [];
     for (var _i = 1; _i < arguments.length; _i++) {

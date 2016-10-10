@@ -29,6 +29,18 @@ describe("Syncer", ()=>{
 			syncer.keys
 		);
 	});
+	it("throws if keys invalid", ()=>{
+		assert.throws(()=>{
+			new S.Syncer({
+				src: "/a",
+				dest: "/b",
+				keys: "balaba --delete",
+				test: true,
+			}, exec);
+		}, err => {
+			return err.message === "unknown keys type: balaba";
+		});
+	});
 });
 
 describe("MysqlManager", ()=>{

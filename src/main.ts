@@ -3,7 +3,7 @@ import {spawn} from "child_process";
 import * as path from "path";
 import * as fs from "fs";
 import * as chalk from "chalk";
-import {promiseSequence, objectHasKeys} from "./tools";
+import {promiseSequence, objectHasKeys, eitherFn, objectValues} from "./tools";
 
 export type Executor = (cmd: string) => Promise<string>;
 
@@ -237,13 +237,7 @@ export function MysqlManagerWithExec(opts: MysqlOptions): MysqlManager{
 }
 
 export function isTask(task: any){
-	for(let matcher of Object.keys(TaskMatchers)){
-		if((<any>TaskMatchers)[matcher](task)){
-			return true;
-		};
-	}
-
-	return false;
+	return eitherFn(task, ...objectValues(TaskMatchers));
 }
 
 const TaskMatchers:{
@@ -317,20 +311,13 @@ export function runWithShell(executor: (cmd: string)=>Promise<string>, ...tasks:
 		}
 	});
 
-	const commandsStrings = tasks.map(task => {
-		return convertTaskToString(task);
-	});
-
-	const commandsPrepared = commandsStrings.map(shellCmd => {
-		return () => executor(shellCmd);
-	});
+	const commandsStrings = tasks.map(convertTaskToString);
+	const commandsPrepared = commandsStrings.map(shellCmd => () => executor(shellCmd));
 
 	return new Promise((resolve, reject)=>{
-		promiseSequence<string>(...commandsPrepared).then(data => {
-			resolve(data.filter(i=>{
-				return i;
-			}).join(""));
-		}).catch(reject);
+		promiseSequence<string>(...commandsPrepared)
+		.then(data => resolve(data.filter(i=>i).join("")))
+		.catch(reject);
 	});
 }
 
@@ -340,9 +327,9 @@ export function run(...tasks: Task[]): Promise<string>{
 
 export function gulpRun(...tasks: Task[]): (done: (reason?: any) => void) => void {
 	return (done: (reason?: any) => void) => {
-		run(...tasks).then(()=>{
-			done();
-		}).catch(done);
+		run(...tasks)
+		.then(()=>done())
+		.catch(done);
 	}
 }
 
