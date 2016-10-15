@@ -4,39 +4,23 @@ function promiseSequence() {
     for (var _i = 0; _i < arguments.length; _i++) {
         promises[_i - 0] = arguments[_i];
     }
-    var p1 = promises[0];
-    switch (promises.length) {
-        case 1:
-            return p1().then(function (data) {
-                return Promise.resolve([data]);
-            });
-        case 2:
-            return p1().then(function (data) {
-                return promises[1]().then(function (data2) {
-                    return Promise.resolve([data, data2]);
-                });
-            });
-        default:
-            var middle_1 = promises.slice(1, promises.length - 1);
-            var last_1 = promises[promises.length - 1];
-            var output_1 = [];
-            return new Promise(function (resolve, reject) {
-                middle_1.reduce(function (carry, promiseFn) {
-                    carry = carry.then(function (data) {
-                        output_1.push(data);
-                        return promiseFn();
-                    });
-                    return carry;
-                }, p1()).then(function (data) {
-                    output_1.push(data);
-                    return last_1();
-                }).then(function (data) {
-                    output_1.push(data);
-                    resolve(output_1);
-                }).catch(reject);
-            });
+    if (!promises.length) {
+        throw new TypeError("No promises given");
     }
     ;
+    var output = [];
+    return new Promise(function (resolve, reject) {
+        promises.slice(1).reduce(function (carry, promiseFn) {
+            var out = carry.then(function (data) {
+                output.push(data);
+                return promiseFn();
+            });
+            return out;
+        }, promises[0]()).then(function (data) {
+            output.push(data);
+            resolve(output);
+        }).catch(reject);
+    });
 }
 exports.promiseSequence = promiseSequence;
 function objectValues(obj) {

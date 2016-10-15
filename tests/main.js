@@ -158,6 +158,13 @@ describe("runner", ()=>{
 			done();
 		}).catch(done);
 	});
+	it("runs parallel", function(done){
+		this.timeout(2000);
+		S.runWithShell(shellExecMock, `echo "hello"`, 'sleep 1', `echo "second"`).then((data)=>{
+			assert.strictEqual("hello\nsecond\n", data);
+			done();
+		}).catch(done);
+	});
 	it("throws if command unknown", ()=>{
 		assert.throws(()=>{
 			S.runWithShell(shellExecMock, {
