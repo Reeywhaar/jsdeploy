@@ -236,7 +236,7 @@ export function MysqlManagerWithExec(opts: MysqlOptions): MysqlManager{
 	return new MysqlManager(opts, exec);
 }
 
-export function isTask(task: any){
+export function isTask(task: any): boolean{
 	return eitherFn(task, ...objectValues(TaskMatchers));
 }
 
