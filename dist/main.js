@@ -161,7 +161,7 @@ var MysqlManager = (function () {
         this.password = opts.password;
         this.database = opts.database;
         this.path = path.resolve(opts.path);
-        opts.port ? (this.port = opts.port) : (this.port = 3306);
+        this.port = !!opts.port ? opts.port : 3306;
         if (opts.ssh) {
             this.ssh = opts.ssh;
             opts.sshPort ? (this.sshPort = opts.sshPort) : (this.sshPort = 22);

@@ -186,12 +186,12 @@ export interface MysqlOptions{
 	sshPort?: number;
 }
 
-export class MysqlManager{
+export class MysqlManager implements MysqlOptions{
 	user:string;
 	password: string;
 	database: string;
 	path: string;
-	port: number;
+	port?: number;
 	ssh?: string;
 	sshPort?: number;
 	constructor(opts: MysqlOptions, private exec: Executor){
@@ -199,7 +199,7 @@ export class MysqlManager{
 		this.password = opts.password;
 		this.database = opts.database;
 		this.path = path.resolve(opts.path);
-		opts.port ? (this.port = opts.port) : (this.port = 3306);
+		this.port = !!opts.port ? opts.port : 3306;
 		if(opts.ssh){
 			this.ssh = opts.ssh;
 			opts.sshPort ? (this.sshPort = opts.sshPort) : (this.sshPort = 22);
