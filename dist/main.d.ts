@@ -1,5 +1,6 @@
 /// <reference types="core-js" />
 import { Task } from "./task";
+export { default as File } from "./file";
 export { default as SSH } from "./ssh";
 export { MysqlSource, MysqlTask } from "./mysql";
 export { RsyncTask, SyncPreset as RsyncSyncPreset, BackupPreset as RsyncBackupPreset } from "./rsync";

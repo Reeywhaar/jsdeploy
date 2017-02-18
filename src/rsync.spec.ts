@@ -18,4 +18,24 @@ describe("Rsync", function () {
 		});
 		assert(task.getCommand().indexOf("rsync -arvuzc --delete -n") === 0);
 	});
+	it("set", function () {
+		const task = new RsyncTask({
+			src: "./srcdir",
+			dest: "../destdir",
+			test: true,
+		});
+		const taskb = task.set({src: "../well"});
+		assert.strictEqual(task.src, "./srcdir");
+		assert.strictEqual(taskb.src, "../well");
+	});
+	it("swaps", function () {
+		const task = new RsyncTask({
+			src: "./srcdir",
+			dest: "../destdir",
+			test: true,
+		});
+		const taskb = task.swap();
+		assert.strictEqual(taskb.src, task.dest);
+		assert.strictEqual(taskb.dest, task.src);
+	});
 });

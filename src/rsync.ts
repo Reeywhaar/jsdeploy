@@ -57,4 +57,32 @@ export class RsyncTask implements Task{
 		const excludes = this.fullExcludes.map((x) => `--exclude "${x}"`).join(" ");
 		return `rsync ${this.keys}${this.test ? " -n" : ""} ${excludes} "${this.src}" "${this.dest}" | grep -E '^deleting|[^/]$'`;
 	}
+
+	private getData(){
+		return {
+			src: this.src,
+			dest: this.dest,
+			preset: this.preset,
+			excludes: this.excludes,
+			test: this.test,
+		}
+	}
+
+	set(data: {
+		src?: string,
+		dest?: string,
+		preset?: DefaultPreset | string,
+		excludes?: string[],
+		test?: boolean,
+	}){
+		const obj = Object.assign({}, this.getData(), data);
+		return new RsyncTask(obj);
+	}
+
+	swap(){
+		return this.set({
+			src: this.dest,
+			dest: this.src,
+		});
+	}
 }

@@ -2,6 +2,8 @@
 var task_1 = require("./task");
 var executor_1 = require("./executor");
 var tools_1 = require("./tools");
+var file_1 = require("./file");
+exports.File = file_1.default;
 var ssh_1 = require("./ssh");
 exports.SSH = ssh_1.default;
 var mysql_1 = require("./mysql");
