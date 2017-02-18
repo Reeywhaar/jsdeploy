@@ -4,8 +4,7 @@
   "description": "",
   "main": "dist/main.js",
   "scripts": {
-    "pretest": "npm run build -s",
-    "test": "mocha tests",
+    "test": "mocha --opts mocha.opts",
     "build": "tsc && echo 'done'",
     "watch": "tsc --watch"
   },
@@ -15,7 +14,10 @@
   "devDependencies": {
     "@types/chalk": "^0.4.30",
     "@types/core-js": "^0.9.34",
+    "@types/mocha": "^2.2.39",
     "@types/node": "^6.0.43",
+    "mocha": "^3.2.0",
+    "ts-node": "^2.1.0",
     "typescript": "^2.0.3"
   },
   "dependencies": {

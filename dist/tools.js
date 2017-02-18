@@ -73,3 +73,9 @@ function objectHasKeys(obj) {
     return true;
 }
 exports.objectHasKeys = objectHasKeys;
+function nullFmt(template, subj) {
+    if (!subj)
+        return "";
+    return template.replace(/\{\:\?\}/g, subj);
+}
+exports.nullFmt = nullFmt;

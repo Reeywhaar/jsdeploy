@@ -47,3 +47,8 @@ export function objectHasKeys(obj: Object, ...keys: string[]): boolean{
 	};
 	return true;
 }
+
+export function nullFmt(template: string, subj: any): string{
+	if(!subj) return "";
+	return template.replace(/\{\:\?\}/g, subj);
+}
