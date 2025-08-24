@@ -1,4 +1,5 @@
 "use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
 var task_1 = require("./task");
 var executor_1 = require("./executor");
 var tools_1 = require("./tools");
@@ -16,7 +17,7 @@ exports.RsyncBackupPreset = rsync_1.BackupPreset;
 function run() {
     var tasks = [];
     for (var _i = 0; _i < arguments.length; _i++) {
-        tasks[_i - 0] = arguments[_i];
+        tasks[_i] = arguments[_i];
     }
     function onError(e) {
         process.exit();
@@ -27,18 +28,16 @@ function run() {
         }
     });
     var tasksPromises = tasks.map(function (cmd) { return function () { return executor_1.taskExecutor(cmd); }; });
-    return tools_1.promiseSequence.apply(void 0, tasksPromises)
-        .then(function (data) { return data.filter(function (i) { return i; }).join(""); });
+    return tools_1.promiseSequence.apply(void 0, tasksPromises).then(function (data) { return data.filter(function (i) { return i; }).join(""); });
 }
 exports.run = run;
 function gulpRun() {
     var tasks = [];
     for (var _i = 0; _i < arguments.length; _i++) {
-        tasks[_i - 0] = arguments[_i];
+        tasks[_i] = arguments[_i];
     }
     return function (done) {
-        run.apply(void 0, tasks)
-            .then(function () { return done(); })
+        run.apply(void 0, tasks).then(function () { return done(); })
             .catch(done);
     };
 }

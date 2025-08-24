@@ -1,8 +1,9 @@
 "use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
 function promiseSequence() {
     var promises = [];
     for (var _i = 0; _i < arguments.length; _i++) {
-        promises[_i - 0] = arguments[_i];
+        promises[_i] = arguments[_i];
     }
     if (!promises.length) {
         throw new TypeError("No promises given");

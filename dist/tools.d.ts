@@ -1,4 +1,3 @@
-/// <reference types="core-js" />
 export declare function promiseSequence<T>(...promises: (() => Promise<T>)[]): Promise<T[]>;
 export declare function objectValues(obj: Object): any[];
 export declare function eitherFn<T>(subject: T, ...predicates: ((item: T) => boolean)[]): boolean;

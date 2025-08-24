@@ -1,4 +1,3 @@
-/// <reference types="core-js" />
 import { Task } from "./task";
 export { default as File } from "./file";
 export { default as SSH } from "./ssh";
